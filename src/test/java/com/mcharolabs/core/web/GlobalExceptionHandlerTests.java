@@ -1,5 +1,6 @@
 package com.mcharolabs.core.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -99,6 +100,14 @@ class GlobalExceptionHandlerTests {
     }
 
     @Test
+    void interruptedRequestsKeepTheInterruptFlag() throws Exception {
+        mvc.perform(get("/interrupted"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("The request was interrupted"));
+        assertThat(Thread.interrupted()).isTrue(); // also clears the flag for the next tests
+    }
+
+    @Test
     void unexpectedErrorsAreGeneric() throws Exception {
         mvc.perform(get("/boom"))
                 .andExpect(status().isInternalServerError())
@@ -163,6 +172,11 @@ class GlobalExceptionHandlerTests {
             } catch (ExecutionException e) {
                 throw e;
             }
+        }
+
+        @GetMapping("/interrupted")
+        void interrupted() throws InterruptedException {
+            throw new InterruptedException("stopped");
         }
 
         @GetMapping("/boom")

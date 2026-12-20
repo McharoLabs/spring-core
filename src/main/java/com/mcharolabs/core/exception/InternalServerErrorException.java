@@ -15,7 +15,7 @@ public class InternalServerErrorException extends ApiException {
         super(HttpStatus.INTERNAL_SERVER_ERROR, message);
     }
 
-    public InternalServerErrorException(String message, Map<String, String> errors) {
+    public InternalServerErrorException(String message, Map<String, ?> errors) {
         super(HttpStatus.INTERNAL_SERVER_ERROR, message, errors);
     }
 

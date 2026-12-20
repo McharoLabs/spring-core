@@ -15,7 +15,7 @@ public class TooManyRequestsException extends ApiException {
         super(HttpStatus.TOO_MANY_REQUESTS, message);
     }
 
-    public TooManyRequestsException(String message, Map<String, String> errors) {
+    public TooManyRequestsException(String message, Map<String, ?> errors) {
         super(HttpStatus.TOO_MANY_REQUESTS, message, errors);
     }
 

@@ -15,7 +15,7 @@ public class UnprocessableEntityException extends ApiException {
         super(HttpStatus.UNPROCESSABLE_CONTENT, message);
     }
 
-    public UnprocessableEntityException(String message, Map<String, String> errors) {
+    public UnprocessableEntityException(String message, Map<String, ?> errors) {
         super(HttpStatus.UNPROCESSABLE_CONTENT, message, errors);
     }
 

@@ -11,7 +11,7 @@
 
 	<groupId>com.mcharolabs</groupId>
 	<artifactId>spring-core</artifactId>
-	<version>0.1.0</version>
+	<version>0.1.1</version>
 	<name>spring-core</name>
 	<description>Common building blocks for Spring Boot REST APIs: ApiResponse wrapper, cursor pagination and a reusable GlobalExceptionHandler</description>
 	<url>https://github.com/McharoLabs/spring-core</url>

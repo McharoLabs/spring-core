@@ -15,7 +15,7 @@ public class UnauthorizedException extends ApiException {
         super(HttpStatus.UNAUTHORIZED, message);
     }
 
-    public UnauthorizedException(String message, Map<String, String> errors) {
+    public UnauthorizedException(String message, Map<String, ?> errors) {
         super(HttpStatus.UNAUTHORIZED, message, errors);
     }
 

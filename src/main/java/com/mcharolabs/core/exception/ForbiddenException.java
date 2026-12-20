@@ -15,7 +15,7 @@ public class ForbiddenException extends ApiException {
         super(HttpStatus.FORBIDDEN, message);
     }
 
-    public ForbiddenException(String message, Map<String, String> errors) {
+    public ForbiddenException(String message, Map<String, ?> errors) {
         super(HttpStatus.FORBIDDEN, message, errors);
     }
 

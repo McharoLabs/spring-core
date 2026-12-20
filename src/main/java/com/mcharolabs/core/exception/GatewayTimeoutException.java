@@ -15,7 +15,7 @@ public class GatewayTimeoutException extends ApiException {
         super(HttpStatus.GATEWAY_TIMEOUT, message);
     }
 
-    public GatewayTimeoutException(String message, Map<String, String> errors) {
+    public GatewayTimeoutException(String message, Map<String, ?> errors) {
         super(HttpStatus.GATEWAY_TIMEOUT, message, errors);
     }
 

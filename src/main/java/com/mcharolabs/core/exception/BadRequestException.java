@@ -15,7 +15,7 @@ public class BadRequestException extends ApiException {
         super(HttpStatus.BAD_REQUEST, message);
     }
 
-    public BadRequestException(String message, Map<String, String> errors) {
+    public BadRequestException(String message, Map<String, ?> errors) {
         super(HttpStatus.BAD_REQUEST, message, errors);
     }
 

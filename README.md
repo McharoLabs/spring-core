@@ -82,17 +82,27 @@ throw new ExternalServiceException("payment-gateway", "Payment could not be proc
 
 | Exception | Status |
 |---|---|
-| `BadRequestException` | 400 |
-| `UnauthorizedException` | 401 |
-| `ForbiddenException` | 403 |
+| `BadRequestException`, `BadCredentialsException` | 400 |
+| `UnauthorizedException`, `AuthenticationException` | 401 |
+| `ForbiddenException`, `ResourceAccessDeniedException`, `AccountExpiredException`, `CredentialsExpiredException`, `DisabledException` | 403 |
 | `ResourceNotFoundException` | 404 |
-| `ConflictException` | 409 |
+| `NotAcceptableException` | 406 |
+| `RequestTimeoutException` | 408 |
+| `ConflictException`, `IllegalFlowStateException` | 409 |
+| `GoneException` | 410 |
+| `PreconditionFailedException` | 412 |
+| `PayloadTooLargeException` | 413 |
+| `UnsupportedMediaTypeException` | 415 |
 | `UnprocessableEntityException` | 422 |
-| `TooManyRequestsException` | 429 |
+| `TooManyRequestsException`, `LockedException` | 429 |
 | `InternalServerErrorException`, `DatabaseException` | 500 |
+| `UnsupportedFlowOperationException` | 501 |
 | `ExternalServiceException` | 502 |
-| `ServiceUnavailableException` | 503 |
+| `ServiceUnavailableException`, `RemoteServiceUnavailableException` | 503 |
 | `GatewayTimeoutException`, `ExternalServiceTimeoutException` | 504 |
+
+Every one takes `(message)`, `(message, errors)` and `(message, cause)`. `errors` is a
+`Map<String, ?>`, so `Map<String, Object>` from older code works; values are sent as text.
 
 For anything else, extend `ApiException` with your own status.
 
@@ -109,6 +119,7 @@ The handler also answers, without any code from you:
 | `RestClient` / `RestTemplate` error response (`RestClientResponseException`) | 502, with `errors.upstreamStatus` |
 | `RestClient` I/O failure (`ResourceAccessException`) | 504 on timeout, 503 otherwise |
 | `TimeoutException` | 504 |
+| `InterruptedException` | 500, and the thread's interrupt flag is restored |
 | `ExecutionException`, `CompletionException` | answered as their cause |
 | Spring Security `AuthenticationException` / `AccessDeniedException` | 401 / 403 |
 | spring-id-mask `InvalidMaskedIdException` | 400 with the `@UnMask` message |

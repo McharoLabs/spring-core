@@ -15,7 +15,7 @@ public class ConflictException extends ApiException {
         super(HttpStatus.CONFLICT, message);
     }
 
-    public ConflictException(String message, Map<String, String> errors) {
+    public ConflictException(String message, Map<String, ?> errors) {
         super(HttpStatus.CONFLICT, message, errors);
     }
 

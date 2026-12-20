@@ -15,7 +15,7 @@ public class ResourceNotFoundException extends ApiException {
         super(HttpStatus.NOT_FOUND, message);
     }
 
-    public ResourceNotFoundException(String message, Map<String, String> errors) {
+    public ResourceNotFoundException(String message, Map<String, ?> errors) {
         super(HttpStatus.NOT_FOUND, message, errors);
     }
 

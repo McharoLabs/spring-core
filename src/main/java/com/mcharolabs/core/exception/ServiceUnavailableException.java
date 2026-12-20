@@ -15,7 +15,7 @@ public class ServiceUnavailableException extends ApiException {
         super(HttpStatus.SERVICE_UNAVAILABLE, message);
     }
 
-    public ServiceUnavailableException(String message, Map<String, String> errors) {
+    public ServiceUnavailableException(String message, Map<String, ?> errors) {
         super(HttpStatus.SERVICE_UNAVAILABLE, message, errors);
     }
 

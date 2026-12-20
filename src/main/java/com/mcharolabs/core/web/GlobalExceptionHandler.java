@@ -178,6 +178,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(HttpStatus.GATEWAY_TIMEOUT, "The operation timed out", Map.of(), request);
     }
 
+    @ExceptionHandler(InterruptedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInterrupted(InterruptedException ex, HttpServletRequest request) {
+        Thread.currentThread().interrupt(); // keep the interrupt flag for the code above us
+        log.warn("Request interrupted: {}", ex.getMessage());
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR, "The request was interrupted", Map.of(), request);
+    }
+
     /** Failures of {@code CompletableFuture} and {@code Future.get()} are answered as their cause. */
     @ExceptionHandler({ExecutionException.class, CompletionException.class})
     public ResponseEntity<ApiResponse<Void>> handleAsyncFailure(Exception ex, HttpServletRequest request) {

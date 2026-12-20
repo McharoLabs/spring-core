@@ -1,5 +1,6 @@
 package com.mcharolabs.core.exception;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
@@ -32,7 +33,7 @@ public class ApiException extends RuntimeException {
         this(status, message, Map.of(), null);
     }
 
-    public ApiException(HttpStatus status, String message, Map<String, String> errors) {
+    public ApiException(HttpStatus status, String message, Map<String, ?> errors) {
         this(status, message, errors, null);
     }
 
@@ -40,9 +41,19 @@ public class ApiException extends RuntimeException {
         this(status, message, Map.of(), cause);
     }
 
-    public ApiException(HttpStatus status, String message, Map<String, String> errors, Throwable cause) {
+    /** {@code errors} values of any type are sent as text. */
+    public ApiException(HttpStatus status, String message, Map<String, ?> errors, Throwable cause) {
         super(message, cause);
         this.status = status;
-        this.errors = errors == null ? Map.of() : Map.copyOf(errors);
+        this.errors = toText(errors);
+    }
+
+    private static Map<String, String> toText(Map<String, ?> errors) {
+        if (errors == null || errors.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> text = new LinkedHashMap<>();
+        errors.forEach((key, value) -> text.put(key, String.valueOf(value)));
+        return Map.copyOf(text);
     }
 }
