@@ -1,5 +1,6 @@
 package com.mcharolabs.core.pagination;
 
+import com.mcharolabs.core.response.BaseResponse;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -22,7 +23,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder(access = AccessLevel.PACKAGE)
-public class QueryableApiResponse<T extends GetMultipleDto> {
+public class QueryableApiResponse<T extends BaseResponse> {
 
     private List<T> items;
 

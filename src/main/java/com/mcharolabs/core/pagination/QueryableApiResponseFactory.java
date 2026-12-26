@@ -1,5 +1,6 @@
 package com.mcharolabs.core.pagination;
 
+import com.mcharolabs.core.response.BaseResponse;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -9,7 +10,7 @@ import java.util.List;
  *
  * <p>The query must fetch {@link SearchParams#fetchSize()} rows (one more than the page size)
  * ordered by id ascending for {@link Direction#NEXT} and descending for {@link Direction#PREVIOUS},
- * which is what {@code CursorQueries} produces. The extra row only tells whether another page exists.
+ * which is what {@code FilterConditionRepository} produces. The extra row only tells whether another page exists.
  *
  * @author godfrey.steven
  * @since 0.1.0
@@ -19,7 +20,7 @@ public final class QueryableApiResponseFactory {
     private QueryableApiResponseFactory() {
     }
 
-    public static <T extends GetMultipleDto> QueryableApiResponse<T> createApiResponse(List<T> rows, SearchParams params) {
+    public static <T extends BaseResponse> QueryableApiResponse<T> createApiResponse(List<T> rows, SearchParams params) {
         if (rows.isEmpty()) {
             return new QueryableApiResponse<>(List.of(), emptyPagination());
         }
@@ -36,8 +37,8 @@ public final class QueryableApiResponseFactory {
             Collections.reverse(items);
         }
 
-        Long firstId = items.getFirst().getItemId();
-        Long lastId = items.getLast().getItemId();
+        Long firstId = items.getFirst().getId();
+        Long lastId = items.getLast().getId();
 
         return QueryableApiResponse.<T>builder()
                 .items(items)

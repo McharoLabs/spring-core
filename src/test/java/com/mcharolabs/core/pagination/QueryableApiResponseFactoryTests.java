@@ -2,28 +2,23 @@ package com.mcharolabs.core.pagination;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mcharolabs.core.support.UserResponse;
 import java.util.List;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 
 class QueryableApiResponseFactoryTests {
 
-    record Item(Long id) implements GetMultipleDto {
-        public Long getItemId() {
-            return id;
-        }
-    }
-
-    static List<Item> items(long... ids) {
-        return LongStream.of(ids).mapToObj(Item::new).toList();
+    static List<UserResponse> items(long... ids) {
+        return LongStream.of(ids).mapToObj(UserResponse::of).toList();
     }
 
     static SearchParams params(Long cursor, Direction direction) {
         return SearchParams.builder().limit(3L).cursor(cursor).direction(direction).build();
     }
 
-    static List<Long> ids(QueryableApiResponse<Item> page) {
-        return page.getItems().stream().map(Item::id).toList();
+    static List<Long> ids(QueryableApiResponse<UserResponse> page) {
+        return page.getItems().stream().map(UserResponse::getId).toList();
     }
 
     @Test
@@ -72,7 +67,7 @@ class QueryableApiResponseFactoryTests {
 
     @Test
     void emptyResult() {
-        var page = QueryableApiResponseFactory.createApiResponse(List.<Item>of(), params(null, Direction.NEXT));
+        var page = QueryableApiResponseFactory.createApiResponse(List.<UserResponse>of(), params(null, Direction.NEXT));
 
         assertThat(page.getItems()).isEmpty();
         assertThat(page.getPagination().isHasNext()).isFalse();

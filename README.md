@@ -46,7 +46,7 @@ Published to GitHub Packages, like the other McharoLabs libraries (see `spring-i
 <dependency>
     <groupId>com.mcharolabs</groupId>
     <artifactId>spring-core</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
@@ -54,9 +54,9 @@ Published to GitHub Packages, like the other McharoLabs libraries (see `spring-i
 
 | Package | What is in it |
 |---|---|
-| `com.mcharolabs.core.response` | `ApiResponse` |
-| `com.mcharolabs.core.pagination` | `SearchParams`, `Direction`, `Pagination`, `GetMultipleDto`, `QueryableApiResponse`, `QueryableApiResponseFactory` |
-| `com.mcharolabs.core.pagination.jooq` | `CursorQueries` (`buildFilterCondition`, `buildCursorOrder`) |
+| `com.mcharolabs.core.response` | `ApiResponse`, `BaseResponse` |
+| `com.mcharolabs.core.pagination` | `SearchParams`, `Direction`, `Pagination`, `QueryableApiResponse`, `QueryableApiResponseFactory` |
+| `com.mcharolabs.core.pagination.jooq` | `FilterConditionRepository` (`buildFilterCondition`, `buildCursorOrder`...) |
 | `com.mcharolabs.core.exception` | `ApiException` and its subclasses |
 | `com.mcharolabs.core.web` | `GlobalExceptionHandler` |
 | `com.mcharolabs.core.openapi` | `@ResponseWrapper` for Swagger |
@@ -131,63 +131,100 @@ so SQL and table names do not leak.
 
 ## 2. Responses and Swagger
 
+`data` comes in three shapes, all with the same DTO:
+
 ```java
+// 1. One object: "data": {"id": "...", "name": "..."}
 @GetMapping("/clients/{id}")
 @ResponseWrapper(model = ClientResponse.class)
 public ResponseEntity<ApiResponse<ClientResponse>> get(@PathVariable Long id) {
     return ResponseEntity.ok(ApiResponse.ok(clientService.get(id), "Client retrieved successfully"));
 }
+
+// 2. A plain list, such as options for a select: "data": [{"id": "...", "name": "..."}]
+@GetMapping("/clients/minimal")
+@ResponseWrapper(model = ClientResponse.class, isArray = true)
+public ResponseEntity<ApiResponse<List<ClientResponse>>> minimal() {
+    return ResponseEntity.ok(ApiResponse.ok(clientService.minimal(), "Clients retrieved successfully"));
+}
+
+// 3. A cursor page: "data": [...] and "pagination": {...} beside it (see section 3)
+@GetMapping("/clients")
+@ResponseWrapper(model = ClientResponse.class, paginated = true)
+public ResponseEntity<ApiResponse<List<ClientResponse>>> list(SearchParams params) {
+    return ResponseEntity.ok(ApiResponse.paged(clientService.list(params), "Clients retrieved successfully"));
+}
 ```
+
+Only the paginated shape has a `pagination` field.
 
 `ApiResponse.ok(data, message)` and `ApiResponse.created(data, message)` take the path from the
 current request; `ApiResponse.ok(data, message, request.getRequestURI())` works too.
 
 With springdoc on the classpath, `@ResponseWrapper` documents the `200` response as the envelope
-with `data` of the model: `isArray = true` for a list, and `paginated = true` for a list with
-`pagination` beside `data`.
+with `data` of the model: an object by default, an array with `isArray = true`, and an array
+with `pagination` beside it with `paginated = true`.
 
 ## 3. Cursor pagination
 
-The DTO returns its id as the cursor:
+One DTO per entity serves both a single object and lists. Extend `BaseResponse`, which holds
+`id` and the optional `createdAt`, `updatedAt` and `createdBy` (left out of the JSON when null):
 
 ```java
-public record OperatorDto(@Mask Long operatorId, String username, Status status) implements GetMultipleDto {
-    @Override
-    public Long getItemId() {
-        return operatorId;
+@Getter @Setter @NoArgsConstructor @SuperBuilder
+public class OperatorResponse extends BaseResponse {
+    private String username;
+    private String msisdn;
+    private Status status;
+}
+```
+
+Whatever the id column is called (`operator_id`, `user_id`...), it goes into `id`, which is also
+the cursor. The id is masked when the application uses spring-id-mask.
+
+The repository implements `FilterConditionRepository`, aliases its id column to `id` and fetches
+one extra row:
+
+```java
+@Repository
+class OperatorRepositoryImpl implements OperatorRepository, FilterConditionRepository {
+
+    public List<OperatorResponse> selectOperators(SearchParams params) {
+        var searchFields = List.of(OPERATORS.USERNAME, OPERATORS.FIRSTNAME, OPERATORS.LASTNAME, OPERATORS.EMAIL);
+
+        return dsl.select(OPERATORS.OPERATOR_ID.as("id"), OPERATORS.USERNAME, OPERATORS.MSISDN,
+                        OPERATORS.STATUS, OPERATORS.CREATED_AT)
+                .from(OPERATORS)
+                .where(buildFilterConditionWithMsisdn(params, OPERATORS.OPERATOR_ID, searchFields,
+                        OPERATORS.STATUS, OPERATORS.MSISDN))
+                .orderBy(buildCursorOrder(params, OPERATORS.OPERATOR_ID))
+                .limit(params.fetchSize())                       // limit + 1
+                .fetchInto(OperatorResponse.class);
     }
 }
 ```
 
-The repository uses the jOOQ helpers and fetches one extra row:
-
-```java
-import static com.mcharolabs.core.pagination.jooq.CursorQueries.*;
-
-public List<OperatorProjection> selectOperators(SearchParams params) {
-    List<Field<String>> searchFields = List.of(OPERATORS.USERNAME, OPERATORS.MSISDN, OPERATORS.EMAIL);
-
-    return dsl.select(OPERATORS.OPERATOR_ID, OPERATORS.USERNAME, OPERATORS.STATUS)
-            .from(OPERATORS)
-            .where(buildFilterCondition(params, OPERATORS.OPERATOR_ID, searchFields, OPERATORS.STATUS))
-            .orderBy(buildCursorOrder(params, OPERATORS.OPERATOR_ID))
-            .limit(params.fetchSize())                       // limit + 1
-            .fetchInto(OperatorProjection.class);
-}
-```
+| Method | What it adds |
+|---|---|
+| `buildFilterCondition(params, idField, queryFields, statusField)` | text query, cursor and status, combined with AND (`statusField` may be null, or use the 3-argument version) |
+| `buildFilterConditionWithMsisdn(..., msisdnField)` | the same, and a phone number query also matches the msisdn on its last 6 digits, so `0754123456` and `255754123456` both find it |
+| `buildQueryCondition` | case-insensitive "contains" on any of the fields |
+| `buildCursorCondition` | `id > cursor` for `NEXT`, `id < cursor` for `PREVIOUS` |
+| `buildCursorOrder` | `id asc` for `NEXT`, `id desc` for `PREVIOUS` |
+| `buildStatusCondition` | `status = ?`, converted to the column's type, so any status enum works |
 
 The service turns the rows into a page (a `QueryableApiResponse`: items and pagination):
 
 ```java
-return QueryableApiResponseFactory.createApiResponse(mapper.toDtos(rows), params);
+return QueryableApiResponseFactory.createApiResponse(operatorRepository.selectOperators(params), params);
 ```
 
 And the controller:
 
 ```java
 @GetMapping
-@ResponseWrapper(model = OperatorDto.class, paginated = true)
-public ResponseEntity<ApiResponse<List<OperatorDto>>> list(
+@ResponseWrapper(model = OperatorResponse.class, paginated = true)
+public ResponseEntity<ApiResponse<List<OperatorResponse>>> list(
         @RequestParam(defaultValue = "") String query,
         @RequestParam(defaultValue = "20") @Min(1) @Max(500) Long limit,
         @RequestParam(required = false) @UnMask(message = "Invalid cursor") Long cursor,
@@ -211,7 +248,7 @@ public ResponseEntity<ApiResponse<List<OperatorDto>>> list(
   "message": "Operators retrieved successfully",
   "error": null,
   "errors": {},
-  "data": [ { "operatorId": "MA1OJXj2...", "username": "ada" } ],
+  "data": [ { "id": "MA1OJXj2...", "createdAt": "2026-06-16T19:30:00Z", "username": "ada", "msisdn": "255754123456", "status": "ACTIVE" } ],
   "pagination": { "hasNext": true, "hasPrevious": true, "nextCursor": "Xk9v...", "previousCursor": "Q2mz..." },
   "path": "/api/v1/operators"
 }

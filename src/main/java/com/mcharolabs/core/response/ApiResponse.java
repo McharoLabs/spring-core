@@ -1,7 +1,6 @@
 package com.mcharolabs.core.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.mcharolabs.core.pagination.GetMultipleDto;
 import com.mcharolabs.core.pagination.Pagination;
 import com.mcharolabs.core.pagination.QueryableApiResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -87,7 +86,7 @@ public class ApiResponse<T> {
     }
 
     /** {@code 200 OK} with a cursor page: {@code data} is its items, {@code pagination} sits beside it. */
-    public static <T extends GetMultipleDto> ApiResponse<List<T>> paged(QueryableApiResponse<T> page, String message) {
+    public static <T extends BaseResponse> ApiResponse<List<T>> paged(QueryableApiResponse<T> page, String message) {
         return paged(page.getItems(), page.getPagination(), message);
     }
 

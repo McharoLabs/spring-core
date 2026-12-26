@@ -18,6 +18,10 @@ class ResponseWrapperCustomizerTests {
         void one() {
         }
 
+        @ResponseWrapper(model = Client.class, isArray = true)
+        void list() {
+        }
+
         @ResponseWrapper(model = Client.class, paginated = true)
         void page() {
         }
@@ -34,6 +38,15 @@ class ResponseWrapperCustomizerTests {
         Map<String, Schema> properties = properties("one");
 
         assertThat(properties.get("data").get$ref()).isEqualTo("#/components/schemas/Client");
+        assertThat(properties).doesNotContainKey("pagination");
+    }
+
+    @Test
+    void plainListIsAnArrayWithoutPagination() throws Exception {
+        Map<String, Schema> properties = properties("list");
+
+        assertThat(properties.get("data").getType()).isEqualTo("array");
+        assertThat(properties.get("data").getItems().get$ref()).isEqualTo("#/components/schemas/Client");
         assertThat(properties).doesNotContainKey("pagination");
     }
 
