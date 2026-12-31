@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+tz.co.vodacom.mpesa.b2c.lib.core.openapi.ProdApiDocsGuard
